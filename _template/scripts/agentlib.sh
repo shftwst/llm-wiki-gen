@@ -142,6 +142,10 @@ kb_agent_run() {
       local used
       used="$(jq -r 'select(.type=="system" and .subtype=="init") | .model // empty' "$stream" 2>/dev/null | head -1 || true)"
       [ -n "$used" ] && AGENT_MODEL_USED="$used"
+      # The CLI prices a model it does not recognise at a default Anthropic rate rather than
+      # reporting nothing, so its figure is real only for claude-* models. Gateway and local
+      # models (e.g. shftwst/qwen4-35b-a3b) get an empty cost; their token counts still land.
+      case "$AGENT_MODEL_USED" in claude-*) ;; *) AGENT_COST="" ;; esac
       rm -f "$stream"
       ;;
     hermes)

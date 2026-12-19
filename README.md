@@ -203,8 +203,9 @@ the binary if `claude` is not on your PATH. For a model with no Anthropic-compat
 use a different driver instead: `KB_AGENT=hermes`, or `KB_AGENT=cmd` with `KB_AGENT_CMD` set to
 anything that reads a prompt on stdin.
 
-Cost works differently off Anthropic. The CLI prices Anthropic models only, so a gateway run
-reports no dollar figure. `.ingest/cost.tsv` still records the run with its token counts
+Cost works differently off Anthropic. The CLI's dollar figure is right for Anthropic models
+only: for a model it does not recognise it still reports one, priced at a default Anthropic
+rate. `ingest` therefore drops the figure for any model not named `claude-*`. `.ingest/cost.tsv` still records the run with its token counts
 (`in_tokens`, `out_tokens`, `cache_read`, `cache_write`) and an empty `cost_usd`, so the ledger
 stays meaningful and you can price it yourself from your gateway's rates.
 

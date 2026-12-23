@@ -13,7 +13,7 @@
 #
 # Roles and the privilege tiers each may see are defined in .publish/roles.tsv; the tier and
 # page-type vocabularies live in .schema/ (read via scripts/kblib.sh). Pages above a role's
-# clearance are excluded; links to excluded pages and all ../raw/ citation links are de-linked
+# clearance are excluded; links to excluded pages and all raw/ citation links (any ../ depth) are de-linked
 # so the published site has no broken links and no paths into private sources. Pages whose type
 # class is `nav` (index, overview) are skipped; a minimal role-view index.md is generated so the
 # site root resolves. Quartz builds its own navigation. That landing page leads with a "Most asked
@@ -177,7 +177,7 @@ stage_role() {
     INC="$inc_file" perl -pe '
       BEGIN { open my $fh,"<",$ENV{INC}; while(<$fh>){chomp; $inc{$_}=1} }
       s{(\[\[([^]|#]+)(?:#[^]|]*)?(?:\|([^]]+))?\]\])}{ exists $inc{$2} ? $1 : ($3 // $2) }ge;  # de-link excluded
-      s{\[([^\]]*)\]\(\.\.\/raw\/[^)]*\)}{$1}g;                                                   # de-link raw citations
+      s{\[([^\]]*)\]\((?:\.\.\/)*raw\/(?:[^()\s]|\([^()\s]*\))*\)}{$1}g;                          # de-link raw citations
     ' "$f" > "$dest"
   done < <(find "$WIKI" -name '*.md' | sort)
 

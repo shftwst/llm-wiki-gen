@@ -199,6 +199,26 @@ for d in $DOC_LIST; do
   [ "${dcq:-0}" -gt 0 ] && warn "docs: $rel has $dcq curly quote(s)"
 done
 
+# --- raw/ citation links must resolve from the page --------------------------
+# A page in wiki/<type>/ reaches a source as ../../raw/...; ../raw/ points at wiki/raw/, which
+# does not exist. The link is what makes a claim checkable, and the verify pass follows it, so a
+# broken one is an ERROR. Skipped where raw/ holds no reachable sources, as for the ledger keys.
+sect "raw links"
+if [ -z "$(find -L "$RAW" -mindepth 1 -type f ! -name README.md 2>/dev/null | head -1)" ]; then
+  [ "$QUIET" -eq 1 ] || printf 'raw links: raw/ holds no reachable sources here, skipped\n'
+else
+  for f in $pages; do
+    rel=${f#"$WIKI"/}; d="$(dirname "$f")"; bad=0; firstbad=""
+    while IFS= read -r t; do
+      t="${t#](}"; t="${t%)}"; t="${t%%#*}"
+      p="$(printf '%b' "${t//%/\\x}")"   # undo %20-style escapes
+      [ -e "$d/$p" ] && continue
+      bad=$((bad + 1)); [ -n "$firstbad" ] || firstbad="$t"
+    done < <(grep -oE '\]\((\.\./)*raw/([^()[:space:]]|\([^()[:space:]]*\))*\)' "$f" || true)
+    [ "$bad" -eq 0 ] || err "$rel: $bad raw/ link(s) do not resolve from the page (first: '$firstbad'); pages in wiki/<type>/ link as ../../raw/"
+  done
+fi
+
 # --- ledger join keys must resolve under raw/ --------------------------------
 # coverage.tsv and sensitivity.tsv are keyed by a raw/-relative path, and that key is what joins
 # a ledger row to the file it describes. scan --refresh only fingerprints rows whose path

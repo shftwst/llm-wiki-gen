@@ -65,4 +65,10 @@ printf 'export default {\n  baseUrl: "quartz.jzhao.xyz",\n}\n' > "$QZ/quartz.con
 quartz_set_base_url client 2>/dev/null
 grep -q 'baseUrl: "localhost:8788/acme-kb/client"' "$QZ/quartz.config.ts" || fail "ts baseUrl not set"
 
+# --- raw/ citation links are de-linked at any depth, parentheses included --------------------
+# Pages in wiki/<type>/ link sources as ../../raw/; matching only ../raw/ published those live.
+delink="$(grep 'de-link raw citations' "$HERE/publish" | sed 's/  *#.*//')"
+got="$(printf '%s\n' '- [a](../../raw/F/a%20b.pdf) · [b](../raw/F/b.pdf) · [c](../../raw/F/r%20(4).pdf) · [d](https://x.example/raw/d)' | perl -pe "$delink")"
+[ "$got" = '- a · b · c · [d](https://x.example/raw/d)' ] || fail "raw links not de-linked: $got"
+
 echo "PASS"

@@ -270,7 +270,9 @@ The wiki is also a **finding-aid**: every claim should be traceable to the docum
 from, and that document should be openable. So:
 
 - **End every content page with a `## Sources` section.** One entry per source:
-  `- [<path under the source>](../raw/<source>/<path>) · <short note> · read in full|not read`.
+  `- [<path under the source>](../../raw/<source>/<path>) · <short note> · read in full|not read`.
+  Pages live in `wiki/<type>/`, two levels below the KB root, so the link starts `../../raw/`;
+  `../raw/` points at `wiki/raw/`, which does not exist. `scripts/lint` checks that each one resolves.
   Separate fields with a middle dot `·`, **not an em-dash** (em-dash overuse is an AI tell,
   see `STYLE.md`). The visible link text is the path (precise and copy-pasteable); the link
   opens the original where the tool supports it.
@@ -444,7 +446,7 @@ go-ahead. Append a `lint` entry.
 role from the writer. Sample the highest-risk pages (personal/business-sensitive; pages
 with specific numbers/dates; pages citing `not read` sources; pages already flagged), then:
 
-1. **Re-read the actual cited sources** (follow the `## Sources` `../raw/` links). Do not
+1. **Re-read the actual cited sources** (follow the `## Sources` `raw/` links). Do not
    trust the page, go to the document.
 2. For each load-bearing claim, confirm it is **directly supported** by a source you read.
    **Default to unsupported** when you cannot confirm it, no benefit of the doubt.

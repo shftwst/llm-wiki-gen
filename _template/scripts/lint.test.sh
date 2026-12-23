@@ -76,4 +76,28 @@ printf 'the kit ships this\n' > "$K/raw/README.md"
 out="$("$K/scripts/lint" 2>&1)" || fail "README.md alone must not count as a reachable source: $out"
 printf '%s\n' "$out" | grep -q "no reachable sources here, skipped" || fail "README.md defeated the skip: $out"
 
+# --- raw/ citation links must resolve from the page ------------------------------------------
+# A page in wiki/<type>/ that links ../raw/ points at wiki/raw/, which a real KB did for 83 links.
+L="$TMP/links"; mkdir -p "$L/scripts" "$L/wiki/concepts" "$L/.schema" "$L/raw/Finance"
+cp "$HERE/kblib.sh" "$L/scripts/kblib.sh"; cp "$HERE/lint" "$L/scripts/lint"
+cp "$TMP/.schema/page-types.tsv" "$TMP/.schema/privilege-tiers.tsv" "$L/.schema/"
+printf 'x\n' > "$L/raw/Finance/receipt (4).pdf"; printf 'x\n' > "$L/raw/Finance/tax return.pdf"
+page() { printf -- '---\ntype: concept\nprivilege: default\ncreated: 2026-12-22\nupdated: 2026-12-22\n---\n\n# Tax\n\nBody text.\n\n## Sources\n\n%s\n' "$1" > "$L/wiki/concepts/tax.md"; }
+
+# escaped spaces, a filename with parentheses and a #fragment all resolve
+page '- [return](../../raw/Finance/tax%20return.pdf#page=2) · read in full
+- [receipt](../../raw/Finance/receipt%20(4).pdf) · read in full'
+out="$("$L/scripts/lint" --quiet 2>&1)" || fail "resolving raw/ links should pass: $out"
+
+# one level short is an ERROR naming the page and the link
+page '- [return](../raw/Finance/tax%20return.pdf) · read in full'
+out="$("$L/scripts/lint" --quiet 2>&1)" && fail "a ../raw/ link from wiki/concepts/ must be an ERROR"
+printf '%s\n' "$out" | grep -q "concepts/tax.md: 1 raw/ link(s) do not resolve" || fail "broken link not reported: $out"
+printf '%s\n' "$out" | grep -qF "../raw/Finance/tax%20return.pdf" || fail "offending link not named: $out"
+
+# unreachable raw/ skips
+rm -rf "$L/raw"; mkdir -p "$L/raw"
+out="$("$L/scripts/lint" 2>&1)" || fail "unreachable raw/ should skip the link check: $out"
+printf '%s\n' "$out" | grep -q "raw links: raw/ holds no reachable sources here, skipped" || fail "link skip not reported: $out"
+
 echo "PASS"
